@@ -17,6 +17,12 @@ public final class Runtime {
         public var topP: Float = 0.9
         public var topK: Int = 50
         public var seed: UInt64 = 42
+        /// The longest run of text generated in one go, in characters.
+        ///
+        /// Memory follows it: the decoder holds a whole chunk at once, so a
+        /// device with less to spare asks for shorter ones and gets a few
+        /// more breaths in a long sentence in return.
+        public var chunkLimit: Int = 110
         public init() {}
     }
 
@@ -272,7 +278,7 @@ public final class Runtime {
             return
         }
 
-        let parts = Runtime.split(text)
+        let parts = Runtime.split(text, limit: options.chunkLimit)
         let began = Date()
         var seconds = 0.0
         var everything: [Float] = []

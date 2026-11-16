@@ -55,6 +55,13 @@ public struct CloudVoiceArchive: Codable, Sendable {
     }
 }
 
+// Sync is a Mac and web feature. The phone does not offer it, and an app on
+// the App Store may not carry a feature it does not offer — switched off is
+// still carried. So on iOS none of this is compiled: no client, no pairing
+// key in the Keychain, no settings section, and no address to talk to. What
+// the phone does have, moving a voice as a file, is below the `#endif`.
+#if os(macOS)
+
 /// The root key never leaves the device. Authentication and AES keys use
 /// separate HKDF contexts; the server sees only an authentication derivative.
 public struct CloudVault: Sendable {
@@ -302,6 +309,8 @@ public struct CloudSyncSection: View {
                       defaultFilename: "Mimic Recovery Key.txt") { _ in }
     }
 }
+
+#endif
 
 // Kept alongside sync so both standalone Mac and package-based iOS use the same flow.
 public struct VoiceArchiveDocument: FileDocument {

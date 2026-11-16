@@ -5,7 +5,6 @@ import SwiftUI
 struct SpeakView: View {
     @EnvironmentObject private var store: Store
     @FocusState private var writing: Bool
-    @Environment(\.scenePhase) private var scenePhase
     @State private var recording = false
     @State private var voices = false
     @State private var about = false
@@ -75,10 +74,6 @@ struct SpeakView: View {
                         Button("Done") { writing = false }
                     }
                 }
-            }
-            .task { await store.syncVoices() }
-            .onChange(of: scenePhase) { _, phase in
-                if phase == .active { Task { await store.syncVoices() } }
             }
             .sheet(isPresented: $recording) {
                 RecordView().environmentObject(store)
@@ -332,7 +327,15 @@ struct SpeakView: View {
             Label(store.waitLabel, systemImage: "hourglass")
                 .font(.caption).foregroundStyle(Palette.blood)
         } else if !store.progress.isEmpty {
-            Text(store.progress).font(.caption).foregroundStyle(Palette.inkMuted)
+            HStack(spacing: 7) {
+                // Between the countdown ending and the first sound there is
+                // only a line of text, and a line that does not move for
+                // twenty seconds reads as an app that has stopped.
+                if store.isSpeaking, !store.player.isPlaying {
+                    ProgressView().controlSize(.mini)
+                }
+                Text(store.progress).font(.caption).foregroundStyle(Palette.inkMuted)
+            }
         } else if !store.lastTiming.isEmpty, !store.isSpeaking {
             Text(store.lastTiming)
                 .font(.caption).foregroundStyle(Palette.inkFaint).monospacedDigit()

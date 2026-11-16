@@ -18,12 +18,6 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
-                if Store.offersSync {
-                    Section {
-                        CloudSyncSection(controller: store.cloud) { await store.syncVoices() }
-                            .disabled(!store.canSpeak)
-                    }
-                }
                 Section {
                     VoiceTransferSection(selected: store.selected, export: {
                         guard let name = store.selected else { throw CloudSyncError.message("Select a voice first.") }
@@ -103,6 +97,14 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Link("Privacy",
+                         destination: URL(string: "https://mimic.davidcvetkovski.com/privacy")!)
+                    Link("Help and contact",
+                         destination: URL(string: "https://mimic.davidcvetkovski.com/support")!)
+                    // Anything that makes things for people owes them somewhere
+                    // to say when it made the wrong thing.
+                    Link("Report a problem",
+                         destination: URL(string: "https://mimic.davidcvetkovski.com/support#report")!)
                     Link("Mimic on GitHub",
                          destination: URL(string: "https://github.com/DavidCvetkovski/mimic")!)
                 } footer: {

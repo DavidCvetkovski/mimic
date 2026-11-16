@@ -33,7 +33,14 @@ final class Recorder: ObservableObject {
     /// the recording at thirty, so it was possible to read for two minutes and
     /// be told afterwards, in the engine's words, that it was no good. It stops
     /// itself now.
-    static let longest: Double = 29
+    ///
+    /// And short of thirty: the encoder's memory climbs steeply with the
+    /// length of the recording — about 2 GB for fifteen seconds and over 3 GB
+    /// for twenty-nine — and a longer reading does not make a better clone. So
+    /// the limit is what the phone can hold, which on an older one is less,
+    /// and never so little that the paragraph cannot be read to its end: a
+    /// recording cut short no longer matches its transcript.
+    static let longest: Double = Store.memory > 6.5 ? 25 : Store.memory > 4.5 ? 22 : 15
     /// Below this there is not enough of a voice to learn anything from.
     static let shortest: Double = 3
 

@@ -24,9 +24,15 @@ struct RecordView: View {
     /// because the question is about this voice, not about the person.
     @State private var consented = false
 
-    static let script = """
+    static let script = Store.memory > 4.5 ? opening + " " + ending : opening
+
+    private static let opening = """
         My name is — and this is my voice. I am reading a short paragraph so it \
-        can learn how I sound. The quick brown fox jumps over the lazy dog. \
+        can learn how I sound. The quick brown fox jumps over the lazy dog.
+        """
+    /// Left off on a phone with little memory, where the recording has to be
+    /// shorter and the paragraph has to be one that can still be finished.
+    private static let ending = """
         Bright orange leaves fell through the cold November air, and somewhere \
         further down the valley a church bell rang twice.
         """
@@ -156,7 +162,7 @@ struct RecordView: View {
     /// One line that changes with the situation rather than four that do not.
     private var guidance: String {
         if recorder.reachedLimit {
-            return "That is as much as it can use — thirty seconds is the limit. "
+            return "That is as much as it can use — \(Int(Recorder.longest)) seconds is the limit. "
                  + "Save it, or record again."
         }
         if recorder.hasRecording, recorder.seconds < Recorder.shortest {

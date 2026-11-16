@@ -35,7 +35,7 @@ final class Store: ObservableObject {
             discardAudio()
         }
     }
-    @Published private(set) var isSpeaking = false
+    @Published private(set) var isSpeaking = false { didSet { updateScreenLock() } }
     @Published private(set) var progress = ""
     @Published private(set) var lastTiming = ""
     /// How long the passage is expected to be, so the bar has a length.
@@ -66,12 +66,20 @@ final class Store: ObservableObject {
     /// forwarding the player's changes the transport rendered once and then
     /// sat there: the position advanced, and nothing redrew.
     private var playerChanges: AnyCancellable?
+    private var playingChanges: AnyCancellable?
 
     init() {
         text = UserDefaults.standard.string(forKey: "speechDraft") ?? Self.initialText
         selected = UserDefaults.standard.string(forKey: "selectedVoice")
         playerChanges = player.objectWillChange.sink { [weak self] _ in
             self?.objectWillChange.send()
+        }
+        // Published values are announced before they change, so look once
+        // the change has landed rather than at the value on its way out.
+        playingChanges = player.$isPlaying.removeDuplicates().sink { [weak self] _ in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.updateScreenLock() }
+            }
         }
     }
     private static let initialText = "Every word of this was spoken by a model running on my phone, in a voice it learned from fifteen seconds of me reading a paragraph aloud."
@@ -86,14 +94,6 @@ final class Store: ObservableObject {
     private var renderedVoice = ""
     private var activeRun: UUID?
     @Published var problem: String?
-
-    let cloud = CloudSyncController()
-
-    /// Sync pairs the phone with an account on the Mimic website, and those
-    /// accounts are not open yet. Until they are, the phone does not offer it:
-    /// a setting that sends people to a sign-up that does not exist is worse
-    /// than no setting at all.
-    static let offersSync = false
 
     private var runtime: Runtime?
     private var task: Task<Void, Never>?
@@ -181,14 +181,27 @@ final class Store: ObservableObject {
     /// More than one can run at once: the writer carries on after its sheet
     /// is closed, and a voice can be saved meanwhile.
     private var downloadsRunning = 0
-    private var screenWasKeptOn = false
     private var backgroundGrace: UIBackgroundTaskIdentifier = .invalid
+
+    /// Keep the screen on for as long as the app is making somebody wait.
+    ///
+    /// A phone locks itself after half a minute of nobody touching it, and
+    /// everything here takes longer than that with nobody touching it: a
+    /// download, saving a voice, generating a passage, and then listening to
+    /// it. A lock ends all four — the app neither works nor plays in the
+    /// background — and what it looked like was pressing Speak, putting the
+    /// phone down, and coming back to a dark screen and silence. So the screen
+    /// stays on while any of them is happening, and not a moment after.
+    private func updateScreenLock() {
+        let needed = downloadsRunning > 0 || isSpeaking || busy != nil || player.isPlaying
+        guard UIApplication.shared.isIdleTimerDisabled != needed else { return }
+        UIApplication.shared.isIdleTimerDisabled = needed
+    }
 
     private func downloadBegan() {
         downloadsRunning += 1
         guard downloadsRunning == 1 else { return }
-        screenWasKeptOn = UIApplication.shared.isIdleTimerDisabled
-        UIApplication.shared.isIdleTimerDisabled = true
+        updateScreenLock()
         // When the half-minute is up the connection goes with the app, and
         // ModelDownload tries the file again once the app is back.
         backgroundGrace = UIApplication.shared.beginBackgroundTask(withName: "Download") {
@@ -200,7 +213,7 @@ final class Store: ObservableObject {
     private func downloadEnded() {
         downloadsRunning = max(downloadsRunning - 1, 0)
         guard downloadsRunning == 0 else { return }
-        UIApplication.shared.isIdleTimerDisabled = screenWasKeptOn
+        updateScreenLock()
         endBackgroundGrace()
     }
 
@@ -260,7 +273,7 @@ final class Store: ObservableObject {
     /// few seconds `runtime` is nil while the app still looks entirely ready,
     /// and `speak()` returned silently: you pressed Speak and nothing at all
     /// happened. The screen has to say so.
-    @Published private(set) var busy: String?
+    @Published private(set) var busy: String? { didSet { updateScreenLock() } }
 
     /// Whether there is an engine to speak with right now.
     var canSpeak: Bool { runtime != nil && task == nil && busy == nil }
@@ -315,7 +328,7 @@ final class Store: ObservableObject {
         // Tell them how long before they can press play, and count it down —
         // unless this passage is already on disk, in which case there is no
         // wait to announce and a countdown would only flash and vanish.
-        let options = Runtime.Options()
+        let options = Self.speechOptions
         let heardBefore = runtime.cache?.has(text: words, voice: voice,
                                              seed: options.seed) ?? false
         progress = "about \(Int(estimate.rounded()))s of audio"
@@ -397,6 +410,22 @@ final class Store: ObservableObject {
 
     private var cancel: CancelBox?
     private var countdown: Timer?
+
+    /// How much this phone has to work with, in gigabytes.
+    ///
+    /// Generating and cloning both hold a model and its working memory at
+    /// once, and iOS ends an app that asks for more than its share without a
+    /// word. An older iPhone's share is about half a newer one's, so it is
+    /// given less to hold at a time rather than the same and a crash. (A
+    /// phone reports a little under what it is sold as: about 7.5 for 8 GB,
+    /// 5.6 for 6 and 3.7 for 4, which is why the lines are drawn between.)
+    static let memory = Double(ProcessInfo.processInfo.physicalMemory) / 1_073_741_824
+
+    static var speechOptions: Runtime.Options {
+        var options = Runtime.Options()
+        if memory < 4.5 { options.chunkLimit = 70 }
+        return options
+    }
 
     private func startWaitCountdown(from seconds: Double) {
         countdown?.invalidate()
@@ -515,24 +544,6 @@ final class Store: ObservableObject {
         await reloadEngine()
         refreshVoices()
         selected = clean
-    }
-
-    func syncVoices() async {
-        guard Self.offersSync, canSpeak else { return }
-        busy = "Syncing voices…"
-        defer { busy = nil; refreshVoices() }
-        await cloud.sync(export: { [self] in
-            let root = voicesDirectory
-            return try VoiceStore(root: root).names().map {
-                try VoiceTransfer.exportVoice(name: $0, from: root)
-            }
-        }, install: { [self] data in
-            let archive = try CloudVoiceArchive.decode(data)
-            let names = VoiceStore(root: voicesDirectory).names()
-            let taken = names.contains { $0.caseInsensitiveCompare(archive.name) == .orderedSame }
-            let name = taken ? String(archive.name.prefix(42)) + " (synced " + UUID().uuidString.prefix(6) + ")" : archive.name
-            try VoiceTransfer.importVoice(data: data, into: voicesDirectory, name: name)
-        })
     }
 
     // MARK: - What is on the disk
