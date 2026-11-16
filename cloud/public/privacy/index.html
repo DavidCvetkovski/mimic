@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mimic — Privacy</title><meta name="description" content="What Mimic for iPhone does with your recordings, your voices and what you type: it keeps them on the phone.">
+<link rel="icon" href="/icon.svg">
+<style>
+:root { --paper:#F3EEE4; --ink:#1C1917; --muted:#6B6259; --faint:#948A80; --rule:#DFD6C7; --blood:#7C2529; }
+@media (prefers-color-scheme: dark) { :root { --paper:#14120F; --ink:#F2EDE3; --muted:#A79C8E; --faint:#6E655A; --rule:#2B2620; --blood:#CA5A4E; } }
+* { box-sizing:border-box; }
+html { -webkit-text-size-adjust:100%; }
+body { margin:0; background:var(--paper); color:var(--ink); font:17px/1.6 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; }
+main { max-width:38rem; margin:0 auto; padding:2.2rem 1.4rem 4rem; }
+header { display:flex; justify-content:space-between; align-items:baseline; border-bottom:1px solid var(--rule); padding-bottom:.7rem; }
+.brand { font-size:1.25rem; color:var(--ink); text-decoration:none; }
+nav a { font:13px/1 -apple-system,system-ui,sans-serif; color:var(--muted); text-decoration:none; margin-left:1.1rem; }
+nav a[aria-current] { color:var(--blood); }
+h1 { font-size:2.3rem; line-height:1.15; font-weight:400; margin:2.4rem 0 .3rem; }
+h2 { font-size:1.25rem; font-weight:400; font-style:italic; color:var(--blood); margin:2.4rem 0 .4rem; }
+h3 { font-size:1rem; margin:1.6rem 0 .2rem; }
+p, ul { margin:.55rem 0; }
+ul { padding-left:1.15rem; }
+li { margin:.25rem 0; }
+a { color:var(--blood); }
+.dated, .aside { color:var(--muted); font-size:.92rem; }
+.short { border-left:2px solid var(--blood); padding-left:1rem; margin:1.6rem 0; }
+hr { border:0; border-top:1px solid var(--rule); margin:3rem 0 0; }
+footer { color:var(--faint); font:13px/1.5 -apple-system,system-ui,sans-serif; padding-top:1rem; }
+footer a { color:var(--muted); }
+</style></head>
+<body><main>
+<header><a class="brand" href="/">Mimic</a><nav><a href="/privacy" aria-current="page">Privacy</a><a href="/support">Support</a></nav></header>
+
+<h1>Privacy</h1>
+<p class="dated">Last updated 16 November 2026. Applies to Mimic Voice for iPhone, version 1.0.</p>
+
+<p class="short">Mimic runs on your iPhone. Your recordings, your voices and what you type stay on the phone. The app has no accounts, no analytics and no advertising, and I receive no data from it. The only thing it fetches from the internet is the models it runs.</p>
+
+<h2>Who is responsible</h2>
+<p>David Cvetkovski, an individual developer in the Netherlands. Contact: <a href="mailto:david.cvetkovski@gmail.com">david.cvetkovski@gmail.com</a>.</p>
+
+<h2>What stays on your phone</h2>
+<ul>
+<li>The recording you make when you add a voice (twenty-five seconds at most), the voice profile worked out from it, and the name you give it.</li>
+<li>The text you type, or ask the app to write.</li>
+<li>Audio the app has already generated, kept so that saying the same thing again is instant. About 200 MB at most; the oldest goes first.</li>
+<li>A few settings: the selected voice, your draft, how fast this phone generated last time, and which writer you prefer.</li>
+</ul>
+<p>Learning a voice, generating speech and writing a passage all happen on the phone. None of it is sent to me or to anyone else, and I have no way to reach it.</p>
+<p>Your voices and your draft are part of your iPhone’s own backups (iCloud Backup if you use it, or a backup to a computer), like other app data. That is between you and Apple. The downloaded models and the cached audio are kept out of backups.</p>
+
+<h2>What the app downloads, and what that reveals</h2>
+<p>The models are too large to ship inside the app, so it downloads them from Hugging Face (huggingface.co):</p>
+<ul>
+<li>the speech model, about 600 MB, when you tap “Get the model”;</li>
+<li>the cloning model, about 400 MB, when you save your first voice;</li>
+<li>the writing model, about 490 MB, only if you ask for it.</li>
+</ul>
+<p>A download is an ordinary web request. Hugging Face and its delivery network necessarily see your IP address, which file was asked for, and the standard details an iPhone sends with any request, such as the app’s name and version and your language setting. The request carries no account, no identifier, no recording and no text. What Hugging Face does with its server logs is covered by <a href="https://huggingface.co/privacy">its own privacy policy</a>.</p>
+<p>Once the models are on the phone, the app works with no connection at all.</p>
+<p>The About screen links to this page, the support page, the model pages, ONNX Runtime and the source code. Tapping one opens it in your browser.</p>
+
+<h2>Permissions</h2>
+<ul>
+<li><strong>Microphone.</strong> Used only while you record in “Add a voice”. The audio is processed on the phone.</li>
+<li><strong>Photos, add only.</strong> Used only if you choose Save Video in the share sheet after “Save as a video”. The app cannot see your photo library.</li>
+</ul>
+
+<h2>Writing</h2>
+<p>“Write me one” uses either Apple’s on-device model (on iPhones with Apple Intelligence, iOS 26 or later) or the writing model you downloaded. Either way the request is handled on the phone.</p>
+
+<h2>When something does leave the phone</h2>
+<p>Only when you send it.</p>
+<ul>
+<li><strong>Sharing a passage.</strong> “Save the audio” and “Save as a video” hand a file to the iOS share sheet. Where it goes next is up to you and the app you send it to.</li>
+<li><strong>Exporting a voice.</strong> “Export voice…” writes a <code>.mimicvoice</code> file where you choose. It is not encrypted and it contains the original recording. Treat it as you would the recording.</li>
+</ul>
+
+<h2>What I receive</h2>
+<p>Nothing from the app. Apple gives every developer download counts and, from people who have chosen to share analytics with app developers in iOS settings, anonymous crash and usage figures. I cannot identify anyone from them.</p>
+<p>If you email me, I receive your address and what you write. I use it to answer you, and delete it within twelve months.</p>
+
+<h2>Deleting your data</h2>
+<ul>
+<li><strong>One voice:</strong> Voices, swipe left on the voice, Delete. The recording, the profile and the audio cached in that voice are removed.</li>
+<li><strong>Cached audio:</strong> About, Clear cached audio.</li>
+<li><strong>The writing model:</strong> About, Remove the writer.</li>
+<li><strong>Everything:</strong> delete the app.</li>
+</ul>
+<p>Copies inside an existing device backup remain until that backup is replaced or deleted. Files you exported or shared remain wherever you put them.</p>
+
+<h2>Other people’s voices</h2>
+<p>Record your own voice, or a voice whose owner has given you permission. The app asks you to confirm this each time you record or import a voice. A recording of someone’s voice is personal data about them; if the voice is not yours, having their permission is your responsibility.</p>
+
+<h2>Children</h2>
+<p>Mimic is not directed at children. It collects no personal data from anyone, children included.</p>
+
+<h2>Changes</h2>
+<p>If the app changes in a way that affects this page, the page will be updated before that version is released, and the date at the top will change.</p>
+
+<h2>Contact</h2>
+<p><a href="mailto:david.cvetkovski@gmail.com">david.cvetkovski@gmail.com</a>. If you are in the EU you may also complain to your data protection authority; in the Netherlands that is the Autoriteit Persoonsgegevens.</p>
+
+<h2>The library on this website</h2>
+<p class="aside">This part is not about the iPhone app, which does not connect to this website. It applies only if you create an account here to keep voice files from the Mac app.</p>
+<ul>
+<li><strong>Sign-in details.</strong> Your email address and sign-in are handled by Clerk (clerk.com), which keeps the session cookies needed to stay signed in and security logs (IP address, browser, time), and uses a Cloudflare check against automated sign-ups. There are no analytics or advertising cookies.</li>
+<li><strong>Your voice files, encrypted.</strong> Each file is encrypted on your device before upload, with a key that is generated on your device and never sent to the server. I cannot open them.</li>
+<li><strong>Bookkeeping, not encrypted.</strong> An account identifier, the names you give your connected devices, when they were added, and the number, size and upload time of your encrypted files.</li>
+</ul>
+<p>The site and the stored files are hosted by Vercel, which keeps ordinary server logs. Clerk and Vercel are companies based in the United States. Nothing is used for advertising, analytics or profiling, and nothing is sold.</p>
+<p>To have an account and everything stored under it deleted, write to <a href="mailto:david.cvetkovski@gmail.com">david.cvetkovski@gmail.com</a> from the address on the account and I will do it within thirty days. If you lose your recovery key, nobody can recover the encrypted files, including me. Accounts are for people aged sixteen or over.</p>
+
+<hr><footer>Mimic is made by David Cvetkovski, in the Netherlands. · <a href="mailto:david.cvetkovski@gmail.com">david.cvetkovski@gmail.com</a> · <a href="https://github.com/DavidCvetkovski/mimic">Source code</a></footer>
+</main></body></html>
